@@ -153,8 +153,8 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 		e.setStatus(false, "find providers: "+err.Error())
 		return
 	}
-	if result.Error != nil {
-		e.setStatus(false, "find providers refused: "+result.Error.Message)
+	if result == nil {
+		e.setStatus(false, "find providers: empty result")
 		return
 	}
 	if result.ProviderStats == nil || result.ProviderStats.Len() == 0 {
