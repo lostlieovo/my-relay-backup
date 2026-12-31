@@ -148,6 +148,10 @@ func startEgress(ctx context.Context) (*egress, error) {
 	}
 	opts := DefaultScreenOptions()
 	opts.MaxFraudScore = maxFraud
+	// IPPure's info endpoint may not return a blacklist field at all;
+	// unknown blacklist alone must not reject an otherwise clean
+	// residential exit. Residential and fraud score stay strict.
+	opts.AllowUnknownBlacklist = true
 	if os.Getenv("SCREEN_ALLOW_UNKNOWN") == "1" {
 		opts.AllowUnknownFraud = true
 		opts.AllowUnknownResid = true
