@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -266,7 +267,15 @@ func (e *egress) usLocationID(ctx context.Context) (*sdk.Id, error) {
 		return nil, err
 	}
 	for _, loc := range parsed.Locations {
-		if loc.LocationType == sdk.LocationTypeCountry && loc.CountryCode == "US" {
+		isCountry := strings.EqualFold(loc.LocationType, sdk.LocationTypeCountry) || strings.EqualFold(loc.LocationType, "country")
+		isUS := strings.EqualFold(loc.CountryCode, "us") || strings.EqualFold(loc.Name, "United States") || strings.EqualFold(loc.Name, "USA")
+		if isCountry && isUS {
+			return sdk.ParseId(loc.LocationId)
+		}
+	}
+	// Fallback: any location explicitly named United States.
+	for _, loc := range parsed.Locations {
+		if strings.EqualFold(loc.Name, "United States") {
 			return sdk.ParseId(loc.LocationId)
 		}
 	}
