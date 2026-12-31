@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math/rand"
 	"net"
 	"net/http"
 	"os"
@@ -103,7 +104,11 @@ func (e *egress) screenLoop() {
 	for range ticker.C {
 		info, err := e.fetchExitInfo(context.Background())
 		if err == nil {
-			if ok, why := info.Clean(e.opts); ok {
+			tried++
+		if info.IsResidential {
+			residentialHits++
+		}
+		if ok, why := info.Clean(e.opts); ok {
 				e.setStatus(true, "provider pinned, exit clean")
 				continue
 			} else {
@@ -137,7 +142,7 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 	specs.Add(&sdk.ProviderSpec{LocationId: locationID})
 	args := &sdk.FindProviders2Args{
 		Specs: specs,
-		Count: 50,
+		Count: 100,
 		// NOTE: ExitClass:"residential" exists in the SDK but is Pro-only
 		// (refused for free networks), so it is deliberately NOT set;
 		// residential-ness is verified ourselves via the exit check.
@@ -163,7 +168,12 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 		return
 	}
 
-	for i := 0; i < result.ProviderStats.Len(); i++ {
+	order := rand.Perm(result.ProviderStats.Len())
+	tried, residentialHits := 0, 0
+	defer func() {
+		log.Printf("egress: pass summary tried=%d residential_hits=%d", tried, residentialHits)
+	}()
+	for _, i := range order {
 		provider := result.ProviderStats.Get(i)
 		if provider == nil || provider.ClientId == nil {
 			continue
@@ -175,7 +185,7 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 		var info ExitInfo
 		var fetchErr error
 		for attempt := 0; attempt < 3; attempt++ {
-			time.Sleep(3 * time.Second) // let the window settle on the new provider
+			time.Sleep(5 * time.Second) // let the window settle on the new provider
 			info, fetchErr = e.fetchExitInfo(ctx)
 			if fetchErr == nil {
 				break
@@ -184,6 +194,10 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 		if fetchErr != nil {
 			log.Printf("egress: provider %s exit check failed: %v", provider.ClientId.String(), fetchErr)
 			continue
+		}
+		tried++
+		if info.IsResidential {
+			residentialHits++
 		}
 		if ok, why := info.Clean(e.opts); ok {
 			e.mu.Lock()
