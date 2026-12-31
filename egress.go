@@ -104,11 +104,7 @@ func (e *egress) screenLoop() {
 	for range ticker.C {
 		info, err := e.fetchExitInfo(context.Background())
 		if err == nil {
-			tried++
-		if info.IsResidential {
-			residentialHits++
-		}
-		if ok, why := info.Clean(e.opts); ok {
+			if ok, why := info.Clean(e.opts); ok {
 				e.setStatus(true, "provider pinned, exit clean")
 				continue
 			} else {
