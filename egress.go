@@ -137,7 +137,7 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 	specs.Add(&sdk.ProviderSpec{LocationId: locationID})
 	args := &sdk.FindProviders2Args{
 		Specs: specs,
-		Count: 20,
+		Count: 50,
 		// NOTE: ExitClass:"residential" exists in the SDK but is Pro-only
 		// (refused for free networks), so it is deliberately NOT set;
 		// residential-ness is verified ourselves via the exit check.
@@ -197,7 +197,7 @@ func (e *egress) screenOnce(ctx context.Context, exclude *sdk.Id) {
 	}
 	e.setStatus(false, "no clean US provider in this pass; will retry")
 	// Retry later rather than giving up (providers rotate).
-	time.AfterFunc(5*time.Minute, func() { e.screenOnce(context.Background(), exclude) })
+	time.AfterFunc(2*time.Minute, func() { e.screenOnce(context.Background(), exclude) })
 }
 
 // fetchExitInfo GETs the IP-quality endpoint through the URnetwork device,
