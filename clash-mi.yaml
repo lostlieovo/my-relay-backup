@@ -1,0 +1,38 @@
+# Clash Mi (mihomo) config template for iPad.
+# Replace the three placeholders, then import into Clash Mi on the iPad:
+#   <RENDER_HOST>  your Render service host, e.g. my-relay-backup.onrender.com
+#   <VLESS_UUID>   EXACTLY the same UUID as the VLESS_UUID env var in the
+#                  Render dashboard — copy it from there, do NOT generate a
+#                  new one, or the connection will be rejected.
+# This file with a real UUID in it is a secret: do not upload it to GitHub.
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+
+proxies:
+  - name: "住宅备用线"
+    type: vless
+    server: <RENDER_HOST>
+    port: 443
+    uuid: <VLESS_UUID>
+    network: ws
+    tls: true
+    servername: <RENDER_HOST>
+    ws-opts:
+      path: /ws
+      headers:
+        Host: <RENDER_HOST>
+
+proxy-groups:
+  - name: "PROXY"
+    type: select
+    proxies:
+      - "住宅备用线"
+      - DIRECT
+
+rules:
+  # Block UDP first so WebRTC cannot leak around the TCP-only relay.
+  - NETWORK,UDP,REJECT
+  - MATCH,PROXY

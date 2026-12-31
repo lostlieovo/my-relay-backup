@@ -1,0 +1,21 @@
+# Render Blueprint. Secrets use sync:false — values are typed ONLY in the
+# Render dashboard, never stored in git. Plan must stay "free" and the
+# total must show $0 before submitting; if Render asks for a card or a
+# paid plan, STOP and do not continue.
+services:
+  - type: web
+    name: my-relay-backup
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: URNETWORK_API_KEY
+        sync: false # your own URnetwork API key (urn_...), from your account
+      - key: VLESS_UUID
+        sync: false # your own connection UUID; Clash Mi must use this exact value
+      - key: URNETWORK_INSTANCE_ID
+        sync: false # a stable UUID you generate once
+      - key: WS_PATH
+        value: /ws
